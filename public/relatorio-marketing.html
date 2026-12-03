@@ -226,7 +226,7 @@
 
   function cartao(a) {
     const horario = a.horario_fim ? `${a.horario_inicio}<span>até ${a.horario_fim}</span>` : a.horario_inicio;
-    const quem = [a.professor, a.turma, a.contato].filter(Boolean).map(escHtml).join(' · ');
+    const quem = [a.professor, a.turma].filter(Boolean).map(escHtml).join(' · ');
     return `<article class="atividade s-${a.status}">
       <div class="atividade-hora">${horario}</div>
       <div class="atividade-corpo">
@@ -290,13 +290,12 @@
       'Local': a.local + (a.local_detalhe ? ' – ' + a.local_detalhe : ''),
       'Professor': a.professor,
       'Turma': a.turma || '',
-      'Contato': a.contato || '',
       'Descrição': a.descricao || '',
       'Observação': a.observacao || '',
       'Decisão': nomeStatus(a.status),
       'Anotação': a.nota || ''
     })));
-    ws['!cols'] = [11, 14, 7, 7, 34, 20, 30, 24, 12, 22, 40, 30, 16, 30].map(w => ({ wch: w }));
+    ws['!cols'] = [11, 14, 7, 7, 34, 20, 30, 24, 12, 40, 30, 16, 30].map(w => ({ wch: w }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Agenda');
     const dias = [...selecionados].sort();

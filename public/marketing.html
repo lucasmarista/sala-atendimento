@@ -84,10 +84,6 @@
           <input type="text" id="turma" placeholder="Ex.: 3º A e 3º B" />
         </div>
         <div class="form-group full">
-          <label for="contato">E-mail ou WhatsApp</label>
-          <input type="text" id="contato" placeholder="Caso o marketing precise falar com você" />
-        </div>
-        <div class="form-group full">
           <label for="observacao">Observações para o marketing</label>
           <textarea id="observacao" rows="2" placeholder="Ex.: alunos estarão fantasiados, melhor momento para fotos é no final…"></textarea>
         </div>
@@ -191,7 +187,7 @@
       atividade: valor('atividade'), tipo: escolhido('tipo'), descricao: valor('descricao'),
       datas, horario_inicio: valor('horario_inicio'), horario_fim: valor('horario_fim'),
       local: escolhido('local'), local_detalhe: valor('local_detalhe'),
-      professor: valor('professor'), turma: valor('turma'), contato: valor('contato'), observacao: valor('observacao')
+      professor: valor('professor'), turma: valor('turma'), observacao: valor('observacao')
     };
     const faltando = [
       [dados.atividade, 'o que vai acontecer'], [dados.datas.length, 'a data'], [dados.horario_inicio, 'o horário'],
@@ -208,7 +204,7 @@
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.erro || 'Erro ao enviar.');
       const quando = datas.length === 1 ? formatarData(datas[0], { weekday: 'long', day: '2-digit', month: 'long' }) : `${datas.length} datas`;
-      document.getElementById('enviado-texto').textContent = `"${dados.atividade}" (${quando}, às ${dados.horario_inicio}, ${dados.local}) já está na agenda do marketing. Se precisarem de algo, eles entram em contato.`;
+      document.getElementById('enviado-texto').textContent = `"${dados.atividade}" (${quando}, às ${dados.horario_inicio}, ${dados.local}) já está na agenda do marketing. Se precisarem de algo, eles falam com você pelo Teams.`;
       form.hidden = true;
       document.getElementById('enviado').hidden = false;
       window.scrollTo({ top: 0, behavior: 'smooth' });

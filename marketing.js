@@ -52,7 +52,6 @@ function registrarRotasMarketing(app, pool) {
     const b = req.body || {};
     const dados = {
       professor: texto(b.professor, 150),
-      contato: texto(b.contato, 150),
       turma: texto(b.turma, 100),
       atividade: texto(b.atividade, 200),
       tipo: texto(b.tipo, 60),
