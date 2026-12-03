@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/png" href="img/icone.png" />
+  <title>Avisar o Marketing – Colégio Marista Birigui</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js"></script>
+  <script src="recursos.js"></script>
+</head>
+<body>
+
+<header class="topo"></header>
+<script>montarTopo('marketing')</script>
+
+<main>
+<div class="container">
+  <div class="pagina-titulo">
+    <h1>Avisar o marketing</h1>
+    <p>Vai acontecer algo especial com a sua turma? Conte o que, quando e onde, e a equipe de marketing se organiza para registrar.</p>
+  </div>
+
+  <form class="card" id="form-marketing" novalidate>
+
+    <section class="etapa" id="etapa-atividade">
+      <div class="etapa-titulo"><span class="etapa-num">1</span> A atividade</div>
+      <div class="form-group">
+        <label for="atividade">O que vai acontecer? <span class="obrig">*</span></label>
+        <input type="text" id="atividade" maxlength="200" placeholder="Ex.: Apresentação de teatro sobre o folclore" />
+      </div>
+      <div class="rotulo" style="margin:16px 0 8px">Tipo de atividade</div>
+      <div class="chips" id="tipos"></div>
+      <div class="form-group" style="margin-top:16px">
+        <label for="descricao">Conte um pouco mais</label>
+        <textarea id="descricao" rows="3" placeholder="O que os alunos vão fazer, o que tem de especial, se terá convidados…"></textarea>
+      </div>
+    </section>
+
+    <section class="etapa" id="etapa-quando">
+      <div class="etapa-titulo"><span class="etapa-num">2</span> Quando</div>
+      <div class="form-group">
+        <label for="nova-data">Data <span class="obrig">*</span></label>
+        <div class="datas-linha">
+          <input type="date" id="nova-data" />
+          <button type="button" class="btn btn-secundario" id="btn-add-data">Adicionar data</button>
+        </div>
+        <span class="dica">Vai acontecer em mais de um dia? Adicione todas as datas.</span>
+        <div class="chips datas-escolhidas" id="datas"></div>
+      </div>
+      <div class="form-grid" style="margin-top:16px">
+        <div class="form-group">
+          <label for="horario_inicio">Começa às <span class="obrig">*</span></label>
+          <input type="time" id="horario_inicio" />
+        </div>
+        <div class="form-group">
+          <label for="horario_fim">Termina às</label>
+          <input type="time" id="horario_fim" />
+        </div>
+      </div>
+    </section>
+
+    <section class="etapa" id="etapa-onde">
+      <div class="etapa-titulo"><span class="etapa-num">3</span> Onde</div>
+      <div class="chips" id="locais"></div>
+      <div class="form-group" style="margin-top:16px">
+        <label for="local_detalhe">Detalhe do local</label>
+        <input type="text" id="local_detalhe" placeholder="Ex.: sala do 3º B, quadra coberta, Museu da cidade…" />
+      </div>
+    </section>
+
+    <section class="etapa" id="etapa-voce">
+      <div class="etapa-titulo"><span class="etapa-num">4</span> Sobre você</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="professor">Seu nome <span class="obrig">*</span></label>
+          <input type="text" id="professor" autocomplete="name" placeholder="Nome completo" />
+        </div>
+        <div class="form-group">
+          <label for="turma">Turma(s)</label>
+          <input type="text" id="turma" placeholder="Ex.: 3º A e 3º B" />
+        </div>
+        <div class="form-group full">
+          <label for="contato">E-mail ou WhatsApp</label>
+          <input type="text" id="contato" placeholder="Caso o marketing precise falar com você" />
+        </div>
+        <div class="form-group full">
+          <label for="observacao">Observações para o marketing</label>
+          <textarea id="observacao" rows="2" placeholder="Ex.: alunos estarão fantasiados, melhor momento para fotos é no final…"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <div class="resumo-envio" id="resumo-envio" hidden></div>
+    <button type="submit" class="btn btn-primario btn-grande" id="btn-enviar">Enviar para o marketing</button>
+
+    <div class="mensagem erro" id="msg-erro">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span></span>
+    </div>
+  </form>
+
+  <div class="card enviado" id="enviado" hidden>
+    <div class="enviado-icone"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <h2>Marketing avisado!</h2>
+    <p id="enviado-texto"></p>
+    <div class="enviado-acoes" style="margin-top:22px">
+      <button type="button" class="btn btn-primario" id="btn-outra">Avisar outra atividade</button>
+      <a class="btn btn-secundario" href="index.html">Voltar ao início</a>
+    </div>
+  </div>
+</div>
+</main>
+
+<footer class="rodape"></footer>
+<script>montarRodape()</script>
+
+<script>
+  const form = document.getElementById('form-marketing');
+  const novaData = document.getElementById('nova-data');
+  let datas = [];
+
+  novaData.min = hojeISO();
+
+  const chipsRadio = (id, nome, lista) => {
+    document.getElementById(id).innerHTML = lista.map(v =>
+      `<label class="chip"><input type="radio" name="${nome}" value="${escHtml(v)}" /><span>${escHtml(v)}</span></label>`).join('');
+  };
+  chipsRadio('tipos', 'tipo', TIPOS_ATIVIDADE);
+  chipsRadio('locais', 'local', LOCAIS);
+
+  const escolhido = nome => (form.querySelector(`input[name="${nome}"]:checked`) || {}).value || '';
+
+  // ---------- Datas ----------
+  function adicionarData() {
+    const d = novaData.value;
+    if (!d) { novaData.focus(); return; }
+    if (d < hojeISO()) { mostrarMensagem('msg-erro', 'Essa data já passou.'); return; }
+    ocultarMensagens();
+    if (!datas.includes(d)) datas.push(d);
+    datas.sort();
+    novaData.value = '';
+    desenharDatas();
+  }
+
+  function desenharDatas() {
+    document.getElementById('datas').innerHTML = datas.map(d =>
+      `<span class="chip-data">${formatarData(d, { weekday: 'short', day: '2-digit', month: 'short' })}<button type="button" data-data="${d}" aria-label="Remover ${formatarData(d)}">×</button></span>`).join('');
+    document.querySelectorAll('[data-data]').forEach(b => b.addEventListener('click', () => {
+      datas = datas.filter(d => d !== b.dataset.data);
+      desenharDatas();
+    }));
+    atualizarResumo();
+  }
+
+  document.getElementById('btn-add-data').addEventListener('click', adicionarData);
+  // Escolher no calendário já adiciona a data
+  novaData.addEventListener('change', () => { if (novaData.value) adicionarData(); });
+
+  // ---------- Resumo antes de enviar ----------
+  function atualizarResumo() {
+    const el = document.getElementById('resumo-envio');
+    const atividade = document.getElementById('atividade').value.trim();
+    const local = escolhido('local');
+    const inicio = document.getElementById('horario_inicio').value;
+    if (!atividade && !datas.length && !local) { el.hidden = true; return; }
+    const partes = [
+      atividade ? `<strong>${escHtml(atividade)}</strong>` : '',
+      datas.length ? `${datas.length === 1 ? formatarData(datas[0], { weekday: 'long', day: '2-digit', month: 'long' }) : datas.length + ' datas'}` : '',
+      inicio ? `às ${inicio}` : '',
+      local ? `em ${escHtml(local)}` : ''
+    ].filter(Boolean);
+    el.innerHTML = partes.join(' · ');
+    el.hidden = false;
+  }
+  form.addEventListener('input', atualizarResumo);
+  form.addEventListener('change', atualizarResumo);
+
+  // Ao escolher o local, leva para o próximo passo
+  document.getElementById('locais').addEventListener('change', () => irPara(document.getElementById('etapa-voce')));
+
+  // ---------- Envio ----------
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    ocultarMensagens();
+    if (novaData.value) adicionarData();
+    const valor = id => document.getElementById(id).value.trim();
+    const dados = {
+      atividade: valor('atividade'), tipo: escolhido('tipo'), descricao: valor('descricao'),
+      datas, horario_inicio: valor('horario_inicio'), horario_fim: valor('horario_fim'),
+      local: escolhido('local'), local_detalhe: valor('local_detalhe'),
+      professor: valor('professor'), turma: valor('turma'), contato: valor('contato'), observacao: valor('observacao')
+    };
+    const faltando = [
+      [dados.atividade, 'o que vai acontecer'], [dados.datas.length, 'a data'], [dados.horario_inicio, 'o horário'],
+      [dados.local, 'o local'], [dados.professor, 'seu nome']
+    ].filter(([v]) => !v).map(([, n]) => n);
+    if (faltando.length) { mostrarMensagem('msg-erro', `Falta preencher: ${faltando.join(', ')}.`); return; }
+    if (dados.horario_fim && dados.horario_fim <= dados.horario_inicio) { mostrarMensagem('msg-erro', 'O horário de término precisa ser depois do início.'); return; }
+
+    const btn = document.getElementById('btn-enviar');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span> Enviando...';
+    try {
+      const resp = await fetch('/api/marketing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.erro || 'Erro ao enviar.');
+      const quando = datas.length === 1 ? formatarData(datas[0], { weekday: 'long', day: '2-digit', month: 'long' }) : `${datas.length} datas`;
+      document.getElementById('enviado-texto').textContent = `"${dados.atividade}" (${quando}, às ${dados.horario_inicio}, ${dados.local}) já está na agenda do marketing. Se precisarem de algo, eles entram em contato.`;
+      form.hidden = true;
+      document.getElementById('enviado').hidden = false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      mostrarMensagem('msg-erro', err.message === 'Failed to fetch' ? 'Erro de conexão. Tente novamente.' : err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Enviar para o marketing';
+    }
+  });
+
+  document.getElementById('btn-outra').addEventListener('click', () => {
+    // Mantém os dados do professor para facilitar
+    ['atividade', 'descricao', 'horario_inicio', 'horario_fim', 'local_detalhe', 'observacao'].forEach(id => { document.getElementById(id).value = ''; });
+    form.querySelectorAll('input[type=radio]').forEach(r => { r.checked = false; });
+    datas = [];
+    desenharDatas();
+    form.hidden = false;
+    document.getElementById('enviado').hidden = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>

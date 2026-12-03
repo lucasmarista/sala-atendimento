@@ -7,6 +7,7 @@ const {
   aulasFixasDoDia, calcularSegmentos, segmentosNoIntervalo
 } = require('./computadores');
 const { criarTabelasProjetos, registrarRotasProjetos } = require('./projetos');
+const { criarTabelaMarketing, registrarRotasMarketing } = require('./marketing');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -45,12 +46,14 @@ async function inicializarBanco() {
     )
   `);
   await criarTabelasProjetos(pool);
+  await criarTabelaMarketing(pool);
   console.log('Banco de dados pronto.');
 }
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 registrarRotasProjetos(app, pool);
+registrarRotasMarketing(app, pool);
 
 // Horários disponíveis (07:00 às 18:00 de 30 em 30 min)
 function gerarHorarios() {

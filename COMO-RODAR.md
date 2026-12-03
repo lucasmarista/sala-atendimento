@@ -51,9 +51,14 @@ node -e "require('dotenv').config(); require('./server.js')"
 Ou, mais simples: adicione `require('dotenv').config()` no início do `server.js` para testes locais.
 
 ### 4. Acessar no navegador
-- **Agendar sala:** http://localhost:3000
+- **Início (hub com todos os serviços):** http://localhost:3000
+- **Agendar sala:** http://localhost:3000/salas.html
 - **Reservar computadores:** http://localhost:3000/computadores.html
-- **Secretaria (relatório):** http://localhost:3000/secretaria.html
+- **Projetos com tecnologia:** http://localhost:3000/projetos.html
+- **Avisar o marketing:** http://localhost:3000/marketing.html
+- **Relatório (área restrita):** http://localhost:3000/secretaria.html — abas Salas, Computadores, Projetos e Marketing
+
+O menu, o rodapé e a lista de serviços do hub ficam em `public/app.js` (`SERVICOS`, `montarTopo`).
 
 ### Mudar a quantidade de computadores ou as aulas fixas
 Tudo fica no início do arquivo `computadores.js`:
@@ -76,6 +81,14 @@ Ela fica no navegador: afasta curiosos, mas quem abrir o código-fonte consegue 
 
 Disciplinas, segmentos e o catálogo de ferramentas ficam em `public/recursos.js`.
 As tabelas `projetos` e `projeto_mensagens` são criadas automaticamente no Supabase.
+
+### Agenda do marketing
+- **Professores:** http://localhost:3000/marketing.html (atividade, uma ou mais datas, horário e local)
+- **Marketing:** dentro do Relatório, aba **Marketing** (http://localhost:3000/relatorio-marketing.html),
+  com calendário para marcar vários dias, decisão "vamos cobrir", anotações, impressão e Excel.
+
+Os tipos de atividade e os locais ficam em `public/recursos.js` (`TIPOS_ATIVIDADE`, `LOCAIS`).
+A tabela `marketing_atividades` é criada automaticamente no Supabase.
 
 ---
 

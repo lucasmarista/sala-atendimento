@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="img/icone.png" />
+  <title>Agenda do Marketing – Colégio Marista Birigui</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="app.js"></script>
+  <script src="recursos.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- Tela de senha (a mesma do relatório) -->
+<div class="sobreposicao solida" id="tela-senha">
+  <div class="dialogo centro">
+    <img class="logo-login" src="img/logo-vertical-azul.png" alt="Colégio Marista Birigui" />
+    <h2>Relatório da secretaria</h2>
+    <p>Área restrita. Digite a senha para continuar.</p>
+    <input type="password" id="input-senha" placeholder="Senha de acesso" />
+    <p class="erro-texto" id="senha-erro">Senha incorreta. Tente novamente.</p>
+    <button type="button" id="btn-entrar" class="btn btn-primario" style="width:100%">Entrar</button>
+  </div>
+</div>
+
+<header class="topo"></header>
+<script>montarTopo('relatorio')</script>
+
+<main>
+<div class="container wide">
+  <div class="barra-relatorio">
+    <div class="pagina-titulo" style="margin:0">
+      <h1>Painel de relatório</h1>
+      <p>Marque os dias no calendário para ver tudo o que vai acontecer na escola.</p>
+    </div>
+    <div class="segmentado">
+      <a href="secretaria.html">Salas</a>
+      <a href="secretaria.html?modo=computadores">Computadores</a>
+      <a href="painel-projetos.html">Projetos</a>
+      <a href="relatorio-marketing.html" class="ativo" aria-current="page">Marketing</a>
+    </div>
+  </div>
+
+  <div class="agenda">
+    <!-- Calendário -->
+    <aside class="card calendario">
+      <div class="cal-topo">
+        <button type="button" class="cal-nav" id="mes-anterior" aria-label="Mês anterior">‹</button>
+        <strong id="mes-titulo"></strong>
+        <button type="button" class="cal-nav" id="mes-proximo" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="cal-semana"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+      <div class="cal-dias" id="cal-dias"></div>
+      <p class="dica cal-dica">Clique nos dias para marcar ou desmarcar. Os pontos mostram quantas atividades há em cada dia.</p>
+      <div class="cal-atalhos">
+        <button type="button" class="btn btn-secundario" data-atalho="hoje">Hoje</button>
+        <button type="button" class="btn btn-secundario" data-atalho="semana">Esta semana</button>
+        <button type="button" class="btn btn-secundario" data-atalho="proxima">Próxima semana</button>
+        <button type="button" class="btn btn-secundario" data-atalho="mes">Mês todo</button>
+        <button type="button" class="btn btn-secundario" data-atalho="limpar">Limpar</button>
+      </div>
+    </aside>
+
+    <!-- Lista -->
+    <section class="agenda-lista">
+      <div class="barra-acoes">
+        <h2 id="resumo-selecao">Nenhum dia marcado</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="filtro-status" aria-label="Filtrar por decisão"></select>
+          <button class="btn btn-secundario" id="btn-imprimir" type="button">Imprimir</button>
+          <button class="btn btn-sucesso" id="btn-exportar" type="button">Exportar Excel</button>
+        </div>
+      </div>
+      <div id="lista"></div>
+    </section>
+  </div>
+</div>
+</main>
+
+<footer class="rodape"></footer>
+<script>montarRodape()</script>
+
+<script>
+  const atividades = new Map();     // id -> atividade
+  const mesesCarregados = new Set(); // 'AAAA-MM'
+  let selecionados = new Set();      // datas 'AAAA-MM-DD'
+  let mesVisivel = new Date(); mesVisivel.setDate(1);
+
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const deIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const somarDias = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const nomeStatus = id => (STATUS_MARKETING.find(s => s.id === id) || STATUS_MARKETING[0]).nome;
+
+  document.getElementById('filtro-status').innerHTML = '<option value="">Todas as atividades</option>' +
+    STATUS_MARKETING.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+
+  // ---------- Dados ----------
+  async function garantirMeses(meses) {
+    const faltando = [...new Set(meses)].filter(m => !mesesCarregados.has(m));
+    await Promise.all(faltando.map(async m => {
+      const [y, mm] = m.split('-').map(Number);
+      const de = `${m}-01`, ate = iso(new Date(y, mm, 0));
+      const resp = await fetch(`/api/marketing?de=${de}&ate=${ate}`);
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.erro || 'Erro ao carregar.');
+      json.forEach(a => atividades.set(a.id, a));
+      mesesCarregados.add(m);
+    }));
+  }
+
+  async function recarregar() {
+    atividades.clear();
+    mesesCarregados.clear();
+    await atualizarTudo();
+  }
+
+  async function atualizarTudo() {
+    const meses = [iso(mesVisivel).slice(0, 7), ...[...selecionados].map(d => d.slice(0, 7))];
+    try {
+      await garantirMeses(meses);
+    } catch (err) {
+      document.getElementById('lista').innerHTML = `<div class="card vazio" style="color:var(--erro)">${escHtml(err.message === 'Failed to fetch' ? 'Erro de conexão.' : err.message)}</div>`;
+      return;
+    }
+    desenharCalendario();
+    desenharLista();
+  }
+
+  // ---------- Calendário ----------
+  function desenharCalendario() {
+    document.getElementById('mes-titulo').textContent = maiuscula(mesVisivel.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
+    const primeiro = new Date(mesVisivel);
+    const inicio = somarDias(primeiro, -primeiro.getDay());
+    const hoje = hojeISO();
+    const porDia = {};
+    atividades.forEach(a => { if (a.status !== 'nao_cobrir') porDia[a.data] = (porDia[a.data] || 0) + 1; });
+
+    let html = '';
+    for (let i = 0; i < 42; i++) {
+      const d = somarDias(inicio, i);
+      const s = iso(d);
+      const fora = d.getMonth() !== mesVisivel.getMonth();
+      const n = porDia[s] || 0;
+      const classes = ['cal-dia', fora ? 'fora' : '', s === hoje ? 'hoje' : '', selecionados.has(s) ? 'sel' : ''].filter(Boolean).join(' ');
+      html += `<button type="button" class="${classes}" data-dia="${s}" aria-pressed="${selecionados.has(s)}" aria-label="${formatarData(s, { day: 'numeric', month: 'long' })}${n ? `, ${n} atividade(s)` : ''}">
+        <span>${d.getDate()}</span>${n ? `<i class="cal-ponto">${n > 9 ? '9+' : n}</i>` : ''}</button>`;
+    }
+    const el = document.getElementById('cal-dias');
+    el.innerHTML = html;
+    el.querySelectorAll('[data-dia]').forEach(b => b.addEventListener('click', () => {
+      const s = b.dataset.dia;
+      selecionados.has(s) ? selecionados.delete(s) : selecionados.add(s);
+      atualizarTudo();
+    }));
+  }
+
+  document.getElementById('mes-anterior').addEventListener('click', () => { mesVisivel.setMonth(mesVisivel.getMonth() - 1); atualizarTudo(); });
+  document.getElementById('mes-proximo').addEventListener('click', () => { mesVisivel.setMonth(mesVisivel.getMonth() + 1); atualizarTudo(); });
+
+  function semanaDe(base) {
+    // Segunda a domingo
+    const seg = somarDias(base, -((base.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, i) => iso(somarDias(seg, i)));
+  }
+
+  document.querySelectorAll('[data-atalho]').forEach(b => b.addEventListener('click', () => {
+    const hoje = deIso(hojeISO());
+    const atalho = b.dataset.atalho;
+    if (atalho === 'hoje') selecionados = new Set([iso(hoje)]);
+    if (atalho === 'semana') selecionados = new Set(semanaDe(hoje));
+    if (atalho === 'proxima') selecionados = new Set(semanaDe(somarDias(hoje, 7)));
+    if (atalho === 'mes') {
+      const fim = new Date(mesVisivel.getFullYear(), mesVisivel.getMonth() + 1, 0).getDate();
+      selecionados = new Set(Array.from({ length: fim }, (_, i) => iso(new Date(mesVisivel.getFullYear(), mesVisivel.getMonth(), i + 1))));
+    }
+    if (atalho === 'limpar') selecionados = new Set();
+    // Mostra no calendário o mês do primeiro dia marcado
+    const primeiro = [...selecionados].sort()[0];
+    if (primeiro && atalho !== 'mes') { mesVisivel = deIso(primeiro); mesVisivel.setDate(1); }
+    atualizarTudo();
+  }));
+
+  // ---------- Lista ----------
+  function visiveis() {
+    const status = document.getElementById('filtro-status').value;
+    return [...atividades.values()]
+      .filter(a => selecionados.has(a.data) && (!status || a.status === status))
+      .sort((a, b) => a.data.localeCompare(b.data) || a.horario_inicio.localeCompare(b.horario_inicio));
+  }
+
+  function desenharLista() {
+    const lista = visiveis();
+    const dias = [...selecionados].sort();
+    document.getElementById('resumo-selecao').textContent = dias.length
+      ? `${lista.length} ${lista.length === 1 ? 'atividade' : 'atividades'} em ${dias.length} ${dias.length === 1 ? 'dia' : 'dias'}`
+      : 'Nenhum dia marcado';
+
+    const el = document.getElementById('lista');
+    if (!dias.length) {
+      el.innerHTML = '<div class="card vazio">Marque um ou mais dias no calendário (ou use "Esta semana") para ver as atividades.</div>';
+      return;
+    }
+
+    // Agrupa por dia; os dias marcados sem nada ficam juntos numa linha só
+    const comAtividade = dias.filter(d => lista.some(a => a.data === d));
+    const vazios = dias.filter(d => !comAtividade.includes(d));
+    el.innerHTML = comAtividade.map(d => {
+      const doDia = lista.filter(a => a.data === d);
+      return `<section class="dia-grupo">
+        <h3 class="dia-titulo">${maiuscula(formatarData(d, { weekday: 'long', day: '2-digit', month: 'long' }))}<span class="dica">${doDia.length} ${doDia.length === 1 ? 'atividade' : 'atividades'}</span></h3>
+        ${doDia.map(cartao).join('')}
+      </section>`;
+    }).join('') +
+      (!comAtividade.length ? '<div class="card vazio">Nada marcado nos dias escolhidos.</div>' : '') +
+      (vazios.length && comAtividade.length ? `<p class="dias-vazios">Sem atividades: ${vazios.map(d => formatarData(d, { weekday: 'short', day: '2-digit', month: '2-digit' })).join(', ')}</p>` : '');
+
+    el.querySelectorAll('select[data-status]').forEach(s => s.addEventListener('change', () => salvar(Number(s.dataset.status), { status: s.value })));
+    el.querySelectorAll('textarea[data-nota]').forEach(t => t.addEventListener('change', () => salvar(Number(t.dataset.nota), { nota: t.value })));
+    el.querySelectorAll('button[data-excluir]').forEach(b => b.addEventListener('click', () => excluir(b)));
+  }
+
+  function cartao(a) {
+    const horario = a.horario_fim ? `${a.horario_inicio}<span>até ${a.horario_fim}</span>` : a.horario_inicio;
+    const quem = [a.professor, a.turma, a.contato].filter(Boolean).map(escHtml).join(' · ');
+    return `<article class="atividade s-${a.status}">
+      <div class="atividade-hora">${horario}</div>
+      <div class="atividade-corpo">
+        <div class="atividade-titulo"><strong>${escHtml(a.atividade)}</strong>${a.tipo ? `<span class="badge">${escHtml(a.tipo)}</span>` : ''}</div>
+        <div class="atividade-local">${escHtml(a.local)}${a.local_detalhe ? ' · ' + escHtml(a.local_detalhe) : ''}</div>
+        <div class="dica">${quem}</div>
+        ${a.descricao ? `<p class="texto-livre">${escHtml(a.descricao)}</p>` : ''}
+        ${a.observacao ? `<p class="texto-livre atividade-obs"><strong>Obs.:</strong> ${escHtml(a.observacao)}</p>` : ''}
+      </div>
+      <div class="atividade-acoes">
+        <select data-status="${a.id}" aria-label="Decisão do marketing">${STATUS_MARKETING.map(s => `<option value="${s.id}" ${s.id === a.status ? 'selected' : ''}>${s.nome}</option>`).join('')}</select>
+        <textarea data-nota="${a.id}" rows="2" placeholder="Anotação (quem vai, equipamento…)">${escHtml(a.nota || '')}</textarea>
+        <button type="button" class="btn btn-perigo-suave" data-excluir="${a.id}">Excluir</button>
+      </div>
+    </article>`;
+  }
+
+  async function salvar(id, mudancas) {
+    try {
+      const resp = await fetch(`/api/marketing/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mudancas) });
+      if (!resp.ok) throw new Error((await resp.json()).erro);
+      Object.assign(atividades.get(id), mudancas);
+      desenharCalendario();
+      desenharLista();
+    } catch (err) {
+      alert(err.message || 'Erro ao salvar.');
+    }
+  }
+
+  async function excluir(botao) {
+    if (botao.dataset.confirmar !== '1') {
+      botao.dataset.confirmar = '1';
+      botao.textContent = 'Clique de novo para excluir';
+      return;
+    }
+    const id = Number(botao.dataset.excluir);
+    try {
+      const resp = await fetch(`/api/marketing/${id}`, { method: 'DELETE' });
+      if (!resp.ok) throw new Error((await resp.json()).erro);
+      atividades.delete(id);
+      desenharCalendario();
+      desenharLista();
+    } catch (err) {
+      alert(err.message || 'Erro ao excluir.');
+    }
+  }
+
+  document.getElementById('filtro-status').addEventListener('change', desenharLista);
+  document.getElementById('btn-imprimir').addEventListener('click', () => window.print());
+
+  document.getElementById('btn-exportar').addEventListener('click', () => {
+    const lista = visiveis();
+    if (!lista.length) { alert('Nenhuma atividade nos dias marcados.'); return; }
+    const ws = XLSX.utils.json_to_sheet(lista.map(a => ({
+      'Data': a.data.split('-').reverse().join('/'),
+      'Dia': formatarData(a.data, { weekday: 'long' }),
+      'Início': a.horario_inicio,
+      'Fim': a.horario_fim || '',
+      'Atividade': a.atividade,
+      'Tipo': a.tipo || '',
+      'Local': a.local + (a.local_detalhe ? ' – ' + a.local_detalhe : ''),
+      'Professor': a.professor,
+      'Turma': a.turma || '',
+      'Contato': a.contato || '',
+      'Descrição': a.descricao || '',
+      'Observação': a.observacao || '',
+      'Decisão': nomeStatus(a.status),
+      'Anotação': a.nota || ''
+    })));
+    ws['!cols'] = [11, 14, 7, 7, 34, 20, 30, 24, 12, 22, 40, 30, 16, 30].map(w => ({ wch: w }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Agenda');
+    const dias = [...selecionados].sort();
+    XLSX.writeFile(wb, `agenda_marketing_${dias[0]}_a_${dias[dias.length - 1]}.xlsx`);
+  });
+
+  // Atualiza sozinho a cada minuto (sem perder o que está sendo digitado)
+  setInterval(() => {
+    if (relatorioLiberado() && !document.activeElement.matches('textarea, select')) recarregar();
+  }, 60000);
+
+  protegerRelatorio(() => {
+    selecionados = new Set(semanaDe(deIso(hojeISO())));
+    atualizarTudo();
+  });
+</script>
+</body>
+</html>

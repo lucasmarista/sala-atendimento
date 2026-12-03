@@ -1,4 +1,24 @@
-// Listas usadas pelo hub de projetos (edite aqui para adicionar disciplinas ou ferramentas)
+// Listas usadas pelo hub (edite aqui para adicionar disciplinas, ferramentas, locais...)
+
+// ---------- Marketing ----------
+
+const TIPOS_ATIVIDADE = [
+  'Apresentação dos alunos', 'Feira ou mostra', 'Aula diferente', 'Experimento',
+  'Passeio ou saída', 'Evento ou celebração', 'Esporte ou gincana', 'Visita de convidado', 'Outro'
+];
+
+const LOCAIS = [
+  'Sala de aula', 'Parquinho', 'Quadra', 'Pátio', 'Auditório', 'Biblioteca',
+  'Laboratório', 'Sala de informática', 'Refeitório', 'Área externa ou jardim', 'Fora da escola', 'Outro'
+];
+
+const STATUS_MARKETING = [
+  { id: 'novo', nome: 'A decidir' },
+  { id: 'cobrir', nome: 'Vamos cobrir' },
+  { id: 'nao_cobrir', nome: 'Não vamos cobrir' }
+];
+
+// ---------- Projetos ----------
 
 const DISCIPLINAS = [
   'Arte', 'Biologia', 'Ciências', 'Educação Física', 'Ensino Religioso', 'Espanhol', 'Filosofia',
